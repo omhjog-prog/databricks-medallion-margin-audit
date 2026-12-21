@@ -1,15 +1,26 @@
-﻿# Databricks Medallion Margin Audit
+﻿# Databricks Canadian Housing-Supply Learning Project
 
-A workspace for learning Databricks using a medallion architecture and margin-audit use case.
+A workspace for learning Databricks using public Canadian housing-supply data and a medallion architecture.
+
+The current implementation includes an ingestion notebook for the City of Vancouver issued-building-permit dataset.
 
 ## Project files
 
-- `data/pos_ubereats_orders_bronze.csv` is the small sample dataset for testing.
-- `sql/01_setup_schemas_volume.sql` creates the `bronze`, `silver`, and `gold` schemas and the `bronze.raw_landing` volume in the existing `workspace` catalog.
-- `sql/02_bronze_orders_raw.sql` loads the CSV into `bronze.orders_raw` and adds ingestion time and source-file metadata.
-- `sql/03_silver_orders_cleaned.sql` cleans and type-casts completed orders into `silver.orders_cleaned`.
-- `sql/04_gold_menu_margin_audit.sql` aggregates menu margins by sales channel, category, and item.
+- `sql/01_setup_schemas_volume.sql` creates the `bronze`, `silver`, and `gold` schemas and an optional raw landing volume in the existing `workspace` catalog.
+- `sql/02_bronze_vancouver_permits.sql` creates the Bronze Delta table for issued building permits.
+- `notebooks/01_vancouver_issued_building_permits.py` ingests permit-level records from the City of Vancouver Open Data API and creates Silver and Gold tables in the `workspace` catalog.
 
-Run the scripts in numerical order in the Databricks SQL editor. After running `01_setup_schemas_volume.sql`, upload the CSV to the `raw_landing` volume in Catalog Explorer. Its volume path is `/Volumes/workspace/bronze/raw_landing/pos_ubereats_orders_bronze.csv`. Then run the Bronze, Silver, and Gold scripts in sequence.
+## Vancouver issued building permits
 
-The CSV is tracked here as project input; adding it to GitHub does not upload it to your Databricks volume. The Bronze script uses `CREATE OR REPLACE TABLE`, so each run replaces the existing Bronze table with the current file contents.
+The source contains issued permit records from 2017 onward. It is permit-level, but it is not unit-level: one permit can cover a building or multiple dwelling units, and the source does not expose a dwelling-unit count.
+
+The notebook:
+
+1. Downloads the complete JSON export.
+2. Stores raw payload data and source metadata in `workspace.bronze.vancouver_issued_building_permits`.
+3. Creates typed permit records and a quality-status field in `workspace.silver.vancouver_issued_building_permits`.
+4. Aggregates permit counts and project values by issue month and Vancouver local area in `workspace.gold.vancouver_monthly_permit_activity`.
+
+The prior-year extract is static, while the current-year extract is updated daily. The notebook merges by `permit_number`, so reruns can refresh existing permits without duplicating them.
+
+Official source: https://opendata.vancouver.ca/explore/dataset/issued-building-permits/
