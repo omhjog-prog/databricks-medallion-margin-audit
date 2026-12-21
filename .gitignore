@@ -1,0 +1,7 @@
+﻿*.pyc
+__pycache__/
+.databricks/
+.venv/
+venv/
+.env
+.DS_Store
