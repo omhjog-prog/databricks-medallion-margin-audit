@@ -1,0 +1,25 @@
+order_id,order_ts,channel,item_name,category,qty,unit_price,unit_cogs,currency,status,gross_revenue,platform_fee_rate,platform_fee,total_cogs,net_margin,venue_location
+ORD-10001,2026-12-01 11:15:00,POS_IN_STORE,Chicken Tikka Bowl,Mains,1,16.5,5.2,CAD,COMPLETED,16.5,0.025,0.41,5.2,10.89,South Surrey / White Rock
+ORD-10002,2026-12-01 12:04:00,UBER_EATS,Paneer Tikka Wrap,Mains,2,14.95,4.6,CAD,COMPLETED,29.9,0.25,7.48,9.2,13.22,South Surrey / White Rock
+ORD-10003,2026-12-01 12:38:00,UBER_EATS,Hara Bhara Kabab,Appetizers,1,11.5,3.4,CAD,COMPLETED,11.5,0.25,2.88,3.4,5.22,South Surrey / White Rock
+ORD-10004,2026-12-01 13:12:00,POS_IN_STORE,Garlic Naan,Sides,3,4.25,0.85,CAD,COMPLETED,12.75,0.025,0.32,2.55,9.88,South Surrey / White Rock
+ORD-10005,2026-12-01 18:05:00,UBER_EATS,Mushroom Masala Bowl,Mains,1,15.75,4.9,CAD,COMPLETED,15.75,0.25,3.94,4.9,6.91,South Surrey / White Rock
+ORD-10006,2026-12-01 18:42:00,POS_IN_STORE,Lentil Dal Tadka,Mains,2,13.5,3.1,CAD,COMPLETED,27.0,0.025,0.68,6.2,20.12,South Surrey / White Rock
+ORD-10007,2026-12-01 19:19:00,UBER_EATS,Mango Lassi,Beverages,2,6.5,1.45,CAD,COMPLETED,13.0,0.25,3.25,2.9,6.85,South Surrey / White Rock
+ORD-10008,2026-12-01 19:50:00,UBER_EATS,Chicken Tikka Bowl,Mains,1,16.5,5.2,CAD,REFUNDED,16.5,0.25,4.12,5.2,7.18,South Surrey / White Rock
+ORD-10009,2026-12-02 11:40:00,POS_IN_STORE,Paneer Tikka Wrap,Mains,1,14.95,4.6,CAD,COMPLETED,14.95,0.025,0.37,4.6,9.98,South Surrey / White Rock
+ORD-10010,2026-12-02 12:25:00,UBER_EATS,Hara Bhara Kabab,Appetizers,2,11.5,3.4,CAD,COMPLETED,23.0,0.25,5.75,6.8,10.45,South Surrey / White Rock
+ORD-10011,2026-12-02 13:02:00,POS_IN_STORE,Masala Chai,Beverages,2,4.75,0.7,CAD,COMPLETED,9.5,0.025,0.24,1.4,7.86,South Surrey / White Rock
+ORD-10012,2026-12-02 17:35:00,UBER_EATS,Garlic Naan,Sides,4,4.25,0.85,CAD,COMPLETED,17.0,0.25,4.25,3.4,9.35,South Surrey / White Rock
+ORD-10013,2026-12-02 18:18:00,UBER_EATS,Mushroom Masala Bowl,Mains,2,15.75,4.9,CAD,COMPLETED,31.5,0.25,7.88,9.8,13.82,South Surrey / White Rock
+ORD-10014,2026-12-02 19:04:00,POS_IN_STORE,Chicken Tikka Bowl,Mains,2,16.5,5.2,CAD,COMPLETED,33.0,0.025,0.82,10.4,21.78,South Surrey / White Rock
+ORD-10015,2026-12-02 19:41:00,UBER_EATS,Lentil Dal Tadka,Mains,1,13.5,3.1,CAD,CANCELLED,13.5,0.25,3.38,3.1,7.02,South Surrey / White Rock
+ORD-10016,2026-12-03 12:10:00,POS_IN_STORE,Mango Lassi,Beverages,1,6.5,1.45,CAD,COMPLETED,6.5,0.025,0.16,1.45,4.89,South Surrey / White Rock
+ORD-10017,2026-12-03 12:55:00,UBER_EATS,Paneer Tikka Wrap,Mains,3,14.95,4.6,CAD,COMPLETED,44.85,0.25,11.21,13.8,19.84,South Surrey / White Rock
+ORD-10018,2026-12-03 18:22:00,UBER_EATS,Chicken Tikka Bowl,Mains,2,16.5,5.2,CAD,COMPLETED,33.0,0.25,8.25,10.4,14.35,South Surrey / White Rock
+ORD-10019,2026-12-03 19:12:00,POS_IN_STORE,Hara Bhara Kabab,Appetizers,1,11.5,3.4,CAD,COMPLETED,11.5,0.025,0.29,3.4,7.81,South Surrey / White Rock
+ORD-10020,2026-12-03 20:05:00,UBER_EATS,Masala Chai,Beverages,3,4.75,0.7,CAD,COMPLETED,14.25,0.25,3.56,2.1,8.59,South Surrey / White Rock
+ORD-10021,2026-12-04 11:50:00,UBER_EATS,Mushroom Masala Bowl,Mains,1,15.75,4.9,CAD,COMPLETED,15.75,0.25,3.94,4.9,6.91,South Surrey / White Rock
+ORD-10022,2026-12-04 12:40:00,POS_IN_STORE,Garlic Naan,Sides,2,4.25,0.85,CAD,COMPLETED,8.5,0.025,0.21,1.7,6.59,South Surrey / White Rock
+ORD-10023,2026-12-04 18:30:00,UBER_EATS,Lentil Dal Tadka,Mains,2,13.5,3.1,CAD,COMPLETED,27.0,0.25,6.75,6.2,14.05,South Surrey / White Rock
+ORD-10024,2026-12-04 19:28:00,UBER_EATS,Mango Lassi,Beverages,1,6.5,1.45,CAD,COMPLETED,6.5,0.25,1.62,1.45,3.43,South Surrey / White Rock
