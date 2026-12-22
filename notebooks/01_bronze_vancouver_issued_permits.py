@@ -6,6 +6,8 @@
 
 import json
 import requests
+import time
+import uuid
 from datetime import date, datetime, timezone
 
 DATASET_ID = "issued-building-permits"
@@ -19,9 +21,61 @@ spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.bronze")
 
 # COMMAND ----------
 
-response = requests.get(JSON_EXPORT_URL, timeout=120)
-response.raise_for_status()
-raw_records = response.json()
+started_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+try:
+    run_id = dbutils.notebook.entry_point.getDbutils().notebook().getContext().tags().get("runId")
+except Exception:
+    run_id = str(uuid.uuid4())
+
+if not run_id:
+    run_id = str(uuid.uuid4())
+
+
+def write_ingestion_audit(source_row_count, bronze_row_count_after, status, error_message=None):
+    audit_row = [{
+        "run_id": str(run_id),
+        "source_name": "vancouver-issued-building-permits",
+        "source_url": JSON_EXPORT_URL,
+        "started_at": started_at,
+        "retrieved_at": datetime.now(timezone.utc).replace(tzinfo=None),
+        "source_row_count": source_row_count,
+        "bronze_row_count_after": bronze_row_count_after,
+        "status": status,
+        "error_message": error_message,
+    }]
+    spark.createDataFrame(audit_row).write.format("delta").mode("append").saveAsTable(
+        "workspace.bronze.vancouver_ingestion_audit"
+    )
+
+
+spark.sql("""
+CREATE TABLE IF NOT EXISTS workspace.bronze.vancouver_ingestion_audit (
+  run_id STRING,
+  source_name STRING,
+  source_url STRING,
+  started_at TIMESTAMP,
+  retrieved_at TIMESTAMP,
+  source_row_count BIGINT,
+  bronze_row_count_after BIGINT,
+  status STRING,
+  error_message STRING
+) USING DELTA
+""")
+
+last_error = None
+for attempt in range(1, 4):
+    try:
+        response = requests.get(JSON_EXPORT_URL, timeout=120)
+        response.raise_for_status()
+        raw_records = response.json()
+        break
+    except requests.RequestException as error:
+        last_error = error
+        if attempt == 3:
+            write_ingestion_audit(0, 0, "FAILED", str(last_error))
+            raise
+        time.sleep(2 ** attempt)
 
 print(f"Fetched {len(raw_records)} issued-building-permit records")
 
@@ -108,4 +162,15 @@ WHEN MATCHED THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *
 """)
 
+bronze_row_count_after = spark.table(
+    "workspace.bronze.vancouver_issued_building_permits"
+).count()
+
+write_ingestion_audit(
+    len(raw_records),
+    bronze_row_count_after,
+    "SUCCEEDED",
+)
+
 print("Wrote workspace.bronze.vancouver_issued_building_permits")
+print(f"Bronze row count: {bronze_row_count_after}")

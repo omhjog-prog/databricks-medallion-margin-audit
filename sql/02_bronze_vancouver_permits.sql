@@ -31,3 +31,15 @@ CREATE TABLE IF NOT EXISTS workspace.bronze.vancouver_issued_building_permits (
   source_url STRING,
   retrieved_at TIMESTAMP
 ) USING DELTA;
+
+CREATE TABLE IF NOT EXISTS workspace.bronze.vancouver_ingestion_audit (
+  run_id STRING,
+  source_name STRING,
+  source_url STRING,
+  started_at TIMESTAMP,
+  retrieved_at TIMESTAMP,
+  source_row_count BIGINT,
+  bronze_row_count_after BIGINT,
+  status STRING,
+  error_message STRING
+) USING DELTA;
