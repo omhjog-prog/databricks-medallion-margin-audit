@@ -44,7 +44,13 @@ def write_ingestion_audit(source_row_count, bronze_row_count_after, status, erro
         "status": status,
         "error_message": error_message,
     }]
-    spark.createDataFrame(audit_row).write.format("delta").mode("append").saveAsTable(
+    audit_schema = (
+        "run_id STRING, source_name STRING, source_url STRING, "
+        "started_at TIMESTAMP, retrieved_at TIMESTAMP, "
+        "source_row_count BIGINT, bronze_row_count_after BIGINT, "
+        "status STRING, error_message STRING"
+    )
+    spark.createDataFrame(audit_row, audit_schema).write.format("delta").mode("append").saveAsTable(
         "workspace.bronze.vancouver_ingestion_audit"
     )
 
