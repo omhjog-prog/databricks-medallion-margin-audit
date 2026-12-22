@@ -101,6 +101,37 @@ These could provide annual rental-market context alongside monthly housing const
 - Silver will type permit dates and values and retain a data-quality status.
 - Gold will aggregate permit count and project value by month and Vancouver local area.
 
+## Vancouver pipeline implementation - 2026-12-21
+
+- Split the original monolithic permit notebook into three task notebooks:
+  - `01_bronze_vancouver_issued_permits.py` downloads and merges source records.
+  - `02_silver_vancouver_issued_permits.py` normalizes permits and applies quality status.
+  - `03_gold_vancouver_issued_permits.py` aggregates permits by issue month and Vancouver local area.
+- Added an audit table at `workspace.bronze.vancouver_ingestion_audit`.
+- Audit fields include run ID, source, start/retrieval timestamps, source and post-load row counts, status, and error text.
+- Bronze API requests now retry up to three attempts and use an explicit Spark schema for audit writes.
+- Created a Databricks Job/DAG with Bronze → Silver → Gold task dependencies.
+- Configured the Job to use Serverless compute and a daily 07:00 schedule.
+- Verified a complete successful Bronze run with 53,071 source and post-load records.
+- Verified the Gold table contains 2,751 issue-month/local-area rows.
+- Created a Databricks dashboard named `Vancouver Monthly Permit Activity` with permit-count, project-value, demolition, new-construction, monthly, and local-area views.
+- Confirmed the dashboard's permit count is issued permit records, not dwelling units or completed construction.
+- Confirmed the project-value measure is applicant-declared and should not be described as an independent appraisal or completed cost.
+- A December 2026 month must be marked partial when reporting trends.
+
+## Git and Databricks workflow - 2026-12-22
+
+- Renamed and split old Uber-era files out of the repository.
+- Resolved a delete/modify Git conflict by keeping the deleted monolithic permit notebook replaced by the three split notebooks.
+- Confirmed `main` can use feature branches for isolated work:
+  - `git switch -c feature/housing-data-quality-audit`
+  - merge into `main` after review and successful Databricks validation.
+- Verified local `master` and `origin/master` synchronization after the merge commit.
+- The Databricks VS Code extension connected successfully using OAuth.
+- Its useful features include opening notebooks from Databricks, workspace/catalog browsing, Serverless execution, debugging, and Job-oriented development.
+- The repository requires a bundle file for Asset Bundle deployment, but it is not required for normal Git and notebook editing.
+- Renamed project directions should be pushed as normal Git changes after confirming Databricks has no unresolved merge state.
+
 ## Proposed medallion design
 
 - **Bronze:** preserve raw StatCan API responses, product/vector identifiers, coordinates, retrieval timestamp, and response status.
@@ -118,6 +149,39 @@ These could provide annual rental-market context alongside monthly housing const
 6. Add Silver normalization, scalar application, deduplication/upsert behavior, missed-run recovery, and data-quality checks.
 7. Build Gold housing-supply trends, then create a dashboard and document limitations.
 8. Update the main README once the new StatCan project scope is settled; retain the restaurant sample only as a clearly labeled earlier exercise or remove it in a deliberate cleanup.
+
+## Metro Vancouver multi-city pivot - 2026-12-22
+
+- Deprioritized StatCan macro series because monthly/annual update cadence is slow; kept `notebooks/00_statcan_api_exploration.ipynb` as an archived experiment.
+- Expanded scope to three Metro Vancouver municipalities: **Vancouver + Surrey + Burnaby** (keeping Vancouver `3-1-1-service-requests` ~1.1M rows for Phase 2).
+- Added minimal `databricks.yml` (`dev` target, `workspace.host`, Serverless) so the Databricks VS Code extension binds the `DEFAULT` OAuth connection and exposes **Run File as Workflow** directly on Serverless.
+  - Note: **Run File as Workflow** runs remotely on Serverless (no local `requests` needed), whereas **Databricks Connect** executes the driver locally.
+  - `Run File as Workflow` succeeded in 18s on Serverless for `00_metro_vancouver_api_discovery.py`.
+- Verified live endpoints via `notebooks/00_metro_vancouver_api_discovery.py` (all current as of Dec 2026):
+  - Vancouver Opendatasoft v2.1: `issued-building-permits` (53,070), `business-licences` (208,338), `local-area-boundary` (22), `3-1-1-service-requests` (1,096,756 — Phase 2).
+  - Surrey ArcGIS Hub (`opendata-surrey.hub.arcgis.com` -> `services5.arcgis.com`): `IssuedBuildingPermits` (2,369 rolling window, `type: Table`, includes `DwellingUnits`), `Business Licenses` (27,192 snapshot), `Development Applications` (13,934).
+  - Burnaby ArcGIS MapServer (`gis.burnaby.ca/.../OpenData1/MapServer/17`): `Business Licences` (20,179; 2026–2027 epoch ms dates; no public building-permit layer).
+- Implemented shared helpers (`notebooks/ingestion_utils.py`), unified DDL (`sql/03_bronze_metro_vancouver.sql`), Bronze loaders for Vancouver/Surrey/Burnaby, Silver harmonization (`02_silver_metro_vancouver.py`), and Gold analytics marts (`03_gold_metro_vancouver.py`).
+- Key engineering decisions documented:
+  - Kept `workspace.bronze.vancouver_ingestion_audit` untouched for the existing Vancouver permits Job; added `workspace.bronze.metro_ingestion_audit` (adds `municipality`, `dataset_name`, `api_platform`, `load_mode`) for all new Bronze loaders.
+  - Three date formats standardized in Silver: ISO `YYYY-MM-DD` (Vancouver), compact `YYYYMMDD` (Surrey permits), and Unix epoch milliseconds (Burnaby licences).
+  - Explicit Spark `StructType` schemas on every `createDataFrame` call and source-key deduplication prior to Delta `MERGE`.
+  - Surrey permits use `MERGE` on `permit_number` to accumulate rolling-window history over time; `dwelling_units` stays `NULL` (never `0`) for Vancouver.
+  - Surrey business directory uses `SNAPSHOT_REPLACE` with a deterministic `record_hash` so removed/closed businesses do not linger as active.
+- Planned daily Databricks Job DAG (after individual notebook validation):
+  - Parallel Bronze tasks: `01_bronze_vancouver_issued_permits`, `01_bronze_vancouver_business_licences`, `01_bronze_surrey_open_data`, `01_bronze_burnaby_business_licences`
+  - Downstream: `02_silver_metro_vancouver` -> `03_gold_metro_vancouver`
+  - Optional follow-up: point `01_bronze_vancouver_issued_permits.py` at `metro_ingestion_audit` too and define the DAG as code under `resources.jobs` in `databricks.yml`.
+- Updated `README.md` to reflect the Metro Vancouver multi-city architecture.
+- Also noted: **SpannerCG** (Google's open-source code-graph MCP tool) is designed for large multi-repo codebases and is not needed inside this compact Databricks medallion project.
+
+### Current next steps (Metro Vancouver)
+
+1. Run & validate `01_bronze_burnaby_business_licences.py`, `01_bronze_surrey_open_data.py`, and `01_bronze_vancouver_business_licences.py` on Serverless.
+2. Run & validate `02_silver_metro_vancouver.py` and `03_gold_metro_vancouver.py`; verify row counts and `workspace.bronze.metro_ingestion_audit`.
+3. Fold all 4 Bronze notebooks -> Silver -> Gold into one daily Serverless Databricks Job DAG.
+4. Build the cross-city + Vancouver 22-local-area dashboard (or web frontend showcase).
+5. Phase 2: ingest City of Vancouver `3-1-1-service-requests` (~1.1M rows) into the same medallion pipeline.
 
 ## Official references
 
