@@ -32,4 +32,38 @@ FROM workspace.bronze.vancouver_ingestion_audit
 ORDER BY retrieved_at DESC;
 ```
 
+## Dashboard
+
+The Databricks dashboard **Vancouver Monthly Permit Activity** provides:
+
+- Total issued permits
+- Total declared project value
+- Demolition permit count
+- New-construction permit count
+- Monthly permit activity
+- Monthly declared project value
+- Permit activity by Vancouver local area
+- Declared project value by Vancouver local area
+- Issue-month and local-area filters
+
+The dashboard uses `workspace.gold.vancouver_monthly_permit_activity`. The source and README distinguish issued permits from dwelling units and completed construction.
+
+## Current pipeline status
+
+- Bronze row count: 53,071 issued permit records
+- Silver row count: 53,071 normalized permit records
+- Gold grain: issue month and Vancouver local area
+- Gold validation: 2,751 month/local-area rows
+- Databricks Job: `Bronze -> Silver -> Gold`
+- Schedule: daily at 07:00
+- Bronze ingestion audit: successful runs recorded in `workspace.bronze.vancouver_ingestion_audit`
+
+## Data limitations
+
+- One permit record is not one dwelling unit or one completed building.
+- The source includes additions, alterations, demolitions, and other permitted work.
+- `project_value` is applicant-declared value, not an independent appraisal or completed construction cost.
+- December 2026 is partial and should be excluded from complete-month trend comparisons.
+- Current-year data is refreshed daily, while prior-year extracts are static.
+
 Official source: https://opendata.vancouver.ca/explore/dataset/issued-building-permits/
