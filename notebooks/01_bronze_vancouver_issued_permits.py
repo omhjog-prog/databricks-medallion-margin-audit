@@ -1,6 +1,5 @@
 # Databricks notebook source
 
-# This notebook is for Databricks runtime and uses Spark SQL/Python.
 import json
 import requests
 from datetime import date, datetime, timezone
@@ -13,13 +12,9 @@ JSON_EXPORT_URL = f"{API_BASE}/exports/json"
 
 spark.sql("CREATE CATALOG IF NOT EXISTS workspace")
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.bronze")
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.silver")
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.gold")
 
 # COMMAND ----------
 
-# Fetch the complete current extract. The source updates the current year daily;
-# prior-year extracts are static, so reruns can refresh the snapshot safely.
 response = requests.get(JSON_EXPORT_URL, timeout=120)
 response.raise_for_status()
 raw_records = response.json()
@@ -109,60 +104,4 @@ WHEN MATCHED THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *
 """)
 
-# COMMAND ----------
-
-spark.sql("""
-CREATE OR REPLACE TABLE workspace.silver.vancouver_issued_building_permits AS
-SELECT
-  permit_number,
-  CAST(permit_number_created_date AS DATE) AS permit_number_created_date,
-  CAST(issue_date AS DATE) AS issue_date,
-  permit_elapsed_days,
-  project_value,
-  type_of_work,
-  address,
-  project_description,
-  permit_category,
-  applicant,
-  applicant_address,
-  property_use,
-  specific_use_category,
-  building_contractor,
-  building_contractor_address,
-  CAST(issue_year AS INT) AS issue_year,
-  local_area,
-  to_date(concat(year_month, '-01')) AS issue_month,
-  latitude,
-  longitude,
-  retrieved_at,
-  CASE
-    WHEN permit_number IS NULL THEN 'missing_permit_number'
-    WHEN issue_date IS NULL THEN 'missing_issue_date'
-    WHEN project_value IS NULL THEN 'missing_project_value'
-    ELSE 'valid'
-  END AS data_quality_status
-FROM workspace.bronze.vancouver_issued_building_permits
-WHERE permit_number IS NOT NULL
-""")
-
-# COMMAND ----------
-
-spark.sql("""
-CREATE OR REPLACE TABLE workspace.gold.vancouver_monthly_permit_activity AS
-SELECT
-  issue_month,
-  local_area,
-  count(*) AS permit_count,
-  sum(project_value) AS total_project_value,
-  round(avg(project_value), 2) AS average_project_value,
-  round(percentile(project_value, 0.5), 2) AS median_project_value,
-  sum(CASE WHEN lower(coalesce(type_of_work, '')) LIKE '%demolition%' THEN 1 ELSE 0 END) AS demolition_permit_count,
-  sum(CASE WHEN lower(coalesce(type_of_work, '')) LIKE '%new%' THEN 1 ELSE 0 END) AS new_construction_permit_count
-FROM workspace.silver.vancouver_issued_building_permits
-WHERE data_quality_status = 'valid'
-GROUP BY issue_month, local_area
-""")
-
 print("Wrote workspace.bronze.vancouver_issued_building_permits")
-print("Wrote workspace.silver.vancouver_issued_building_permits")
-print("Wrote workspace.gold.vancouver_monthly_permit_activity")
