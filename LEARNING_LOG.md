@@ -1,6 +1,6 @@
 # Databricks Learning Project: Progress Notes
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## Goal
 
@@ -182,6 +182,17 @@ These could provide annual rental-market context alongside monthly housing const
 3. Fold all 4 Bronze notebooks -> Silver -> Gold into one daily Serverless Databricks Job DAG.
 4. Build the cross-city + Vancouver 22-local-area dashboard (or web frontend showcase).
 5. Phase 2: ingest City of Vancouver `3-1-1-service-requests` (~1.1M rows) into the same medallion pipeline.
+
+### Dashboard cross-city licence map repair - 2026-12-22
+
+- The published `Metro Vancouver Activity` dashboard initially showed `TABLE_OR_VIEW_NOT_FOUND` for `workspace.gold.metro_business_licence_map_points`.
+- The dashboard SQL and local `.lvdash.json` file were already correctly qualified and named the table. The problem was that the live Gold relation did not exist in `workspace.gold`.
+- A live `SHOW TABLES IN workspace.gold` check confirmed that several Gold tables existed, but `metro_business_licence_map_points` was absent.
+- Ran the isolated Gold map-table `CREATE OR REPLACE TABLE` statement directly against the Serverless SQL warehouse. The command succeeded and the dashboard dataset subsequently returned data.
+- Direct SQL validation returned 14 map rows for Vancouver with usable latitude/longitude values. The displayed points included Riley Park, Kitsilano, Sunset, Downtown, Strathcona, Fairview, and other Vancouver local areas.
+- Surrey and Burnaby records are not represented in this map because their current harmonized licence data does not provide usable latitude/longitude fields. The map query intentionally filters rows where both coordinates are populated.
+- The map should therefore be described as **Vancouver business licences with valid coordinates**, not yet as a complete three-municipality licence map.
+- The durable fix is to ensure the cross-city Gold notebook is redeployed and successfully executed before publishing or refreshing the dashboard. Adding a post-Gold validation that checks for `metro_business_licence_map_points` would catch this condition earlier.
 
 ## Official references
 

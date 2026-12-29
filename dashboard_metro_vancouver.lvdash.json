@@ -1,0 +1,394 @@
+{
+  "datasets": [
+    {
+      "name": "ds_metro_permits",
+      "displayName": "Metro monthly permits",
+      "queryLines": [
+        "SELECT municipality, issue_month, is_partial_month, permit_count, total_project_value, ",
+        "       average_project_value, demolition_permit_count, new_construction_permit_count, ",
+        "       addition_alteration_permit_count, dwelling_units_sum, coverage_note ",
+        "FROM workspace.gold.metro_monthly_permits"
+      ],
+      "columns": [
+        {"displayName": "Total permits", "description": "Issued permit record count", "expression": "SUM(`permit_count`)"},
+        {"displayName": "Total project value", "description": "Applicant-declared project value", "expression": "SUM(`total_project_value`)"}
+      ]
+    },
+    {
+      "name": "ds_metro_licences",
+      "displayName": "Metro licence status",
+      "queryLines": [
+        "SELECT municipality, status_harmonized, SUM(licence_record_count) AS licence_record_count, ",
+        "       SUM(distinct_licence_number_count) AS distinct_licence_number_count, ",
+        "       SUM(active_licence_record_count) AS active_licence_record_count ",
+        "FROM workspace.gold.metro_business_licences_summary ",
+        "GROUP BY municipality, status_harmonized"
+      ]
+    },
+    {
+      "name": "ds_vancouver_area",
+      "displayName": "Vancouver local areas",
+      "queryLines": [
+        "SELECT issue_month, local_area, is_partial_month, permit_count, total_project_value, ",
+        "       average_project_value, median_project_value, demolition_permit_count, ",
+        "       new_construction_permit_count, current_active_business_licences_snapshot, ",
+        "       current_active_str_licences_snapshot, centroid_lat, centroid_lon ",
+        "FROM workspace.gold.vancouver_local_area_monthly"
+      ]
+    },
+    {
+      "name": "ds_metro_licence_map",
+      "displayName": "Metro business licence map",
+      "queryLines": [
+        "SELECT municipality, area_name, latitude, longitude, licence_record_count, ",
+        "       active_licence_record_count, short_term_rental_record_count ",
+        "FROM workspace.gold.metro_business_licence_map_points"
+      ]
+    },
+    {
+      "name": "ds_vancouver_map",
+      "displayName": "Vancouver permit map",
+      "queryLines": [
+        "SELECT local_area, ANY_VALUE(centroid_lat) AS latitude, ANY_VALUE(centroid_lon) AS longitude, ",
+        "       SUM(permit_count) AS permit_count, SUM(total_project_value) AS declared_project_value ",
+        "FROM workspace.gold.vancouver_local_area_monthly ",
+        "GROUP BY local_area"
+      ]
+    },
+    {
+      "name": "ds_surrey_pipeline",
+      "displayName": "Surrey development pipeline",
+      "queryLines": [
+        "SELECT status_harmonized, application_category, application_count, total_site_area_sq_units ",
+        "FROM workspace.gold.surrey_development_pipeline_summary"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Metro Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": ["# Metro Vancouver Building and Business Activity\n", "\n", "Permit records, declared project values, business licences, and Surrey development applications from the workspace Gold tables."]
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 12, "height": 2}
+        },
+        {
+          "widget": {
+            "name": "kpi-permits",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_metro_permits",
+                "fields": [
+                  {"name": "sum(permit_count)", "expression": "SUM(`permit_count`)"}
+                ],
+                "disaggregated": false
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {"fieldName": "sum(permit_count)", "displayName": "Permit records", "format": {"type": "number-plain", "abbreviation": "compact", "decimalPlaces": {"type": "max", "places": 0}}}
+              },
+              "frame": {"showTitle": true, "title": "Permit Records"}
+            }
+          },
+          "position": {"x": 0, "y": 2, "width": 4, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "kpi-project-value",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_metro_permits",
+                "fields": [
+                  {"name": "sum(total_project_value)", "expression": "SUM(`total_project_value`)"}
+                ],
+                "disaggregated": false
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {"fieldName": "sum(total_project_value)", "displayName": "Declared project value", "format": {"type": "number-currency", "currencyCode": "CAD", "abbreviation": "compact", "decimalPlaces": {"type": "max", "places": 2}}}
+              },
+              "frame": {"showTitle": true, "title": "Declared Project Value"}
+            }
+          },
+          "position": {"x": 4, "y": 2, "width": 4, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "kpi-active-licences",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_metro_licences",
+                "fields": [{"name": "sum(active_licence_record_count)", "expression": "SUM(`active_licence_record_count`)"}],
+                "disaggregated": false
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {"fieldName": "sum(active_licence_record_count)", "displayName": "Active licence records", "format": {"type": "number-plain", "abbreviation": "compact", "decimalPlaces": {"type": "max", "places": 0}}}
+              },
+              "frame": {"showTitle": true, "title": "Active Licence Records"}
+            }
+          },
+          "position": {"x": 8, "y": 2, "width": 4, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "permit-count-trend",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_metro_permits",
+                "fields": [
+                  {"name": "issue_month", "expression": "`issue_month`"},
+                  {"name": "permit_count", "expression": "`permit_count`"},
+                  {"name": "municipality", "expression": "`municipality`"}
+                ],
+                "disaggregated": true,
+                "orders": [{"direction": "ASC", "expression": "`issue_month`"}]
+              }
+            }],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {"fieldName": "issue_month", "scale": {"type": "temporal"}},
+                "y": {"fieldName": "permit_count", "scale": {"type": "quantitative"}},
+                "color": {"fieldName": "municipality", "scale": {"type": "categorical"}}
+              },
+              "frame": {"showTitle": true, "title": "Monthly Issued Permit Records"}
+            }
+          },
+          "position": {"x": 0, "y": 5, "width": 6, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "project-value-trend",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_metro_permits",
+                "fields": [
+                  {"name": "issue_month", "expression": "`issue_month`"},
+                  {"name": "total_project_value", "expression": "`total_project_value`"},
+                  {"name": "municipality", "expression": "`municipality`"}
+                ],
+                "disaggregated": true,
+                "orders": [{"direction": "ASC", "expression": "`issue_month`"}]
+              }
+            }],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {"fieldName": "issue_month", "scale": {"type": "temporal"}},
+                "y": {"fieldName": "total_project_value", "scale": {"type": "quantitative"}, "axis": {"format": {"type": "number-currency", "currencyCode": "CAD", "abbreviation": "compact"}}},
+                "color": {"fieldName": "municipality", "scale": {"type": "categorical"}}
+              },
+              "frame": {"showTitle": true, "title": "Monthly Declared Project Value"}
+            }
+          },
+          "position": {"x": 6, "y": 5, "width": 6, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "licence-status-bar",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_metro_licences",
+                "fields": [
+                  {"name": "municipality", "expression": "`municipality`"},
+                  {"name": "status_harmonized", "expression": "`status_harmonized`"},
+                  {"name": "licence_record_count", "expression": "`licence_record_count`"}
+                ],
+                "disaggregated": true,
+                "orders": [{"direction": "DESC", "expression": "`licence_record_count`"}]
+              }
+            }],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "licence_record_count", "scale": {"type": "quantitative"}},
+                "y": {"fieldName": "municipality", "scale": {"type": "categorical"}},
+                "color": {"fieldName": "status_harmonized", "scale": {"type": "categorical"}}
+              },
+              "frame": {"showTitle": true, "title": "Licence Records by Municipality and Status"}
+            }
+          },
+          "position": {"x": 0, "y": 10, "width": 6, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "surrey-pipeline-bar",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_surrey_pipeline",
+                "fields": [
+                  {"name": "application_category", "expression": "`application_category`"},
+                  {"name": "application_count", "expression": "`application_count`"},
+                  {"name": "status_harmonized", "expression": "`status_harmonized`"}
+                ],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "application_count", "scale": {"type": "quantitative"}},
+                "y": {"fieldName": "application_category", "scale": {"type": "categorical", "sort": {"by": "value"}}},
+                "color": {"fieldName": "status_harmonized", "scale": {"type": "categorical"}}
+              },
+              "frame": {"showTitle": true, "title": "Surrey Development Applications"}
+            }
+          },
+          "position": {"x": 6, "y": 10, "width": 6, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "vancouver-area-table",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_vancouver_area",
+                "fields": [
+                  {"name": "issue_month", "expression": "`issue_month`"},
+                  {"name": "local_area", "expression": "`local_area`"},
+                  {"name": "permit_count", "expression": "`permit_count`"},
+                  {"name": "total_project_value", "expression": "`total_project_value`"},
+                  {"name": "current_active_business_licences_snapshot", "expression": "`current_active_business_licences_snapshot`"},
+                  {"name": "current_active_str_licences_snapshot", "expression": "`current_active_str_licences_snapshot`"}
+                ],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "issue_month", "displayName": "Issue month"},
+                  {"fieldName": "local_area", "displayName": "Local area"},
+                  {"fieldName": "permit_count", "displayName": "Permit records"},
+                  {"fieldName": "total_project_value", "displayName": "Declared project value", "format": {"type": "number-currency", "currencyCode": "CAD", "abbreviation": "compact", "decimalPlaces": {"type": "max", "places": 2}}},
+                  {"fieldName": "current_active_business_licences_snapshot", "displayName": "Active business licences"},
+                  {"fieldName": "current_active_str_licences_snapshot", "displayName": "Active STR licences"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Vancouver Local Area Permit Detail"}
+            }
+          },
+          "position": {"x": 0, "y": 29, "width": 12, "height": 7}
+        },
+        {
+          "widget": {
+            "name": "vancouver-permit-map",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_vancouver_map",
+                "fields": [
+                  {"name": "local_area", "expression": "`local_area`"},
+                  {"name": "latitude", "expression": "`latitude`"},
+                  {"name": "longitude", "expression": "`longitude`"},
+                  {"name": "permit_count", "expression": "`permit_count`"},
+                  {"name": "declared_project_value", "expression": "`declared_project_value`"}
+                ],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": {"fieldName": "latitude"},
+                  "longitude": {"fieldName": "longitude"}
+                },
+                "color": {
+                  "fieldName": "permit_count",
+                  "scale": {"type": "quantitative", "colorRamp": {"mode": "custom-sequential", "colors": {"start": "#FFD84A", "end": "#4A8CC7"}}}
+                },
+                "size": {"fieldName": "permit_count", "scale": {"type": "quantitative"}}
+              },
+              "mark": {"opacity": 0.75},
+              "frame": {"showTitle": true, "title": "Vancouver Permit Activity by Local Area"}
+            }
+          },
+          "position": {"x": 0, "y": 15, "width": 12, "height": 7}
+        },
+        {
+          "widget": {
+            "name": "metro-licence-map",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_metro_licence_map",
+                "fields": [
+                  {"name": "municipality", "expression": "`municipality`"},
+                  {"name": "area_name", "expression": "`area_name`"},
+                  {"name": "latitude", "expression": "`latitude`"},
+                  {"name": "longitude", "expression": "`longitude`"},
+                  {"name": "licence_record_count", "expression": "`licence_record_count`"},
+                  {"name": "active_licence_record_count", "expression": "`active_licence_record_count`"}
+                ],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": {"fieldName": "latitude"},
+                  "longitude": {"fieldName": "longitude"}
+                },
+                "color": {
+                  "fieldName": "municipality",
+                  "scale": {"type": "categorical"}
+                },
+                "size": {"fieldName": "licence_record_count", "scale": {"type": "quantitative"}}
+              },
+              "mark": {"opacity": 0.7},
+              "frame": {"showTitle": true, "title": "Metro Vancouver Business Licences by Location"}
+            }
+          },
+          "position": {"x": 0, "y": 22, "width": 12, "height": 7}
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {"light": "#F7F9FB", "dark": "#1F272D"},
+      "widgetBackgroundColor": {"light": "#FFFFFF", "dark": "#11171C"},
+      "fontColor": {"light": "#1A2B3C", "dark": "#E8ECF0"},
+      "selectionColor": {"light": "#2272B4", "dark": "#8ACAFF"},
+      "visualizationColors": ["#4A8CC7", "#F59770", "#FFD84A", "#6DD980", "#76B7B2", "#59A14F", "#D55E00", "#CC79A7"],
+      "widgetHeaderAlignment": "LEFT",
+      "fontFamily": "Inter",
+      "widgetCornerRadius": 4
+    }
+  }
+}
