@@ -194,6 +194,25 @@ These could provide annual rental-market context alongside monthly housing const
 - The map should therefore be described as **Vancouver business licences with valid coordinates**, not yet as a complete three-municipality licence map.
 - The durable fix is to ensure the cross-city Gold notebook is redeployed and successfully executed before publishing or refreshing the dashboard. Adding a post-Gold validation that checks for `metro_business_licence_map_points` would catch this condition earlier.
 
+## Lead digest & Asset Bundle deployment - 2026-12-29
+
+- Validated Silver data-quality summary across all three cities:
+  - **Business licences:** Burnaby `18,940` valid (from `20,179` fetched, deduplicated on `licence_number`); Surrey `27,192` valid; Vancouver `194,626` valid / `13,712` `missing_name`.
+  - **Development applications (Surrey):** `11,209` valid / `2,712` `missing_description`.
+  - **Building permits:** Vancouver `53,071` valid; Surrey `2,054` valid / `315` `missing_project_value`.
+- Built `notebooks/03b_gold_recent_leads.py` to generate record-level 30-day leads (`workspace.gold.lead_digest_recent_permits` and `workspace.gold.lead_digest_summary`) for two core commercial niches:
+  - `commercial_ti_reno` (commercial TI & major renovations >= `$100k`, tightened to exclude pure residential interiors without commercial keywords)
+  - `demolition` (abatement, bin-rental, excavation, and pre-rebuild signal)
+  - `new_multiplex_multifamily` (new multiplex/multi-family construction; includes `dwelling_units` for Surrey)
+- Verified initial 30-day volume: **198 leads / ~$532.8M declared construction value** (Vancouver + Surrey).
+- Updated HTML digest query to use `ROW_NUMBER() OVER (PARTITION BY municipality ORDER BY issue_date DESC, project_value DESC)` (top 10 per city) so Surrey (`<= 2026-12-07`) always appears alongside Vancouver (`<= 2026-12-23`); noted Burnaby does not publish permits via API.
+- Added automated HTML email-digest preview (`displayHTML`) plus `.html` and `.csv` export to `/Volumes/workspace/bronze/raw_landing/lead_digests/<YYYY-MM-DD>/`.
+- Operational troubleshooting notes:
+  - Databricks Free Edition paused new runs (`Triggering new runs ... is currently disabled temporarily`) until completing **Verify identity** in the UI header (resolved via LinkedIn verification).
+  - VS Code extension OAuth `invalid_grant` / `Refresh token is invalid` resolved via **Command Palette → `Databricks: Sign in to Workspace`**.
+- Added `gold_recent_leads` task to `databricks.yml` inside `metro_daily_medallion` (runs daily at 07:00 UTC in parallel with `gold_metro` after `silver_metro`) and deployed the bundle to the `dev` target.
+- Committed and pushed all Metro Vancouver pipeline files, Asset Bundle, dashboards, docs, and lead digest to `origin/master` (`2fa3c77`).
+
 ## Official references
 
 - [Statistics Canada Web Data Service](https://www.statcan.gc.ca/en/developers/wds)
